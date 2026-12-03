@@ -1,4 +1,4 @@
-# Verification Log — #3198【S2-INFRA-029】回滚脚本
+# Verification Log — 回滚脚本（Rollback Script, S2-INFRA series）
 
 环境记录与真实命令+原始输出。**不写"预期输出"**，仅实录。
 
