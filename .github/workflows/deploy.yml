@@ -1,0 +1,56 @@
+# .github/workflows/deploy.yml — deploy pipeline with failure → auto-rollback hook.
+#
+# This is the shape of the deploy workflow that invokes ops/deploy/rollback.sh
+# when a deploy fails. The same failure handler is exercised end-to-end by
+# drill/run_drill.sh (see evidence/drill_log_2026-12-03.md).
+name: deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "Target environment (state/{env}.json must exist)"
+        required: true
+        default: "test"
+      tag:
+        description: "Image tag to deploy"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      deploy_result: ${{ steps.deploy.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run deploy
+        id: deploy
+        env:
+          ENV: ${{ github.event.inputs.env }}
+          TAG: ${{ github.event.inputs.tag }}
+          OPS_WEBHOOK_URL: ${{ secrets.OPS_WEBHOOK_URL }}
+        run: |
+          # --no-auto-rollback here so the workflow (not the script) owns the
+          # failure-handling decision; the drill uses the default path where
+          # deploy-yml.sh itself auto-invokes rollback.sh.
+          bash ops/deploy/deploy-yml.sh --env "$ENV" --tag "$TAG" --no-auto-rollback
+
+  rollback-on-failure:
+    needs: deploy
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Auto-invoke ops/deploy/rollback.sh after deploy failure
+        env:
+          ENV: ${{ github.event.inputs.env }}
+          OPS_WEBHOOK_URL: ${{ secrets.OPS_WEBHOOK_URL }}
+        run: |
+          bash ops/deploy/rollback.sh --env "$ENV" --auto
