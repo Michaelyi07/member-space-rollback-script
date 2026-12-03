@@ -1,0 +1,9 @@
+# migration_exceptions.txt — granted exception approvals for the add-only
+# migration policy (one migration path, relative to repo root, per line).
+# A path listed here means: exception approval granted per the documented
+# process in docs/MIGRATION_COMPATIBILITY.md (approval issue link mandatory
+# in the migration's docstring). The CI lint still flags the operations but
+# marks them allowed-by-exception instead of failing.
+#
+# Example (fictional):
+# alembic/versions/20261201_8f3a1c2_drop_legacy_orders_table.py

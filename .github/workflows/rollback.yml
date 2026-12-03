@@ -1,0 +1,57 @@
+# .github/workflows/rollback.yml — manual rollback trigger (workflow_dispatch).
+# Mirrors ops/deploy/rollback.sh's manual path. The automatic path lives in
+# deploy.yml's failure handler, which executes the same script.
+name: rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "Target environment (state/{env}.json must exist)"
+        required: true
+        default: "test"
+      target_tag:
+        description: "Image tag to roll back to (empty = previous_tag from state)"
+        required: false
+        default: ""
+      with_db_downgrade:
+        description: "Pass --with-db-downgrade (only honored when state.migration_reversible=true; fresh backup + recorded confirmation still required)"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rollback-${{ github.event.inputs.env }}
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run ops/deploy/rollback.sh (manual workflow_dispatch trigger)
+        env:
+          ENV: ${{ github.event.inputs.env }}
+          TARGET_TAG: ${{ github.event.inputs.target_tag }}
+          WITH_DB_DOWNGRADE: ${{ github.event.inputs.with_db_downgrade }}
+          OPS_WEBHOOK_URL: ${{ secrets.OPS_WEBHOOK_URL }}
+        run: |
+          args=(--env "$ENV" --auto)
+          [ -n "$TARGET_TAG" ] && args+=(--target-tag "$TARGET_TAG")
+          [ "$WITH_DB_DOWNGRADE" = "true" ] && args+=(--with-db-downgrade)
+          bash ops/deploy/rollback.sh "${args[@]}"
+
+      - name: Upload rollback evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollback-${{ github.run_id }}
+          path: |
+            state/${{ github.event.inputs.env }}.json
+          if-no-files-found: warn

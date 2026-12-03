@@ -1,0 +1,13 @@
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+evidence/precheck_result_*.json
+*.log
+*.pid
+state/backups/
+drill/server_stdout.log
+state/*.deploy_ok
+drill/nodes/*/current
+state/credential-stub/
+state/*.env

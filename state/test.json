@@ -1,0 +1,20 @@
+{
+  "env": "test",
+  "current_tag": "v1.2.4",
+  "previous_tag": "v1.3.1-broken",
+  "nodes_csv": "node-1,node-2",
+  "migration_reversible": true,
+  "alembic_revision": "8f3a1c2",
+  "last_deploy_ts": "20261203T083421Z",
+  "pre_deploy_cred_stage": "pre-deploy",
+  "tag_history": [
+    {
+      "from": "v1.2.4",
+      "to": "v1.3.1-broken"
+    },
+    {
+      "from": "v1.3.1-broken",
+      "to": "v1.2.4"
+    }
+  ]
+}
