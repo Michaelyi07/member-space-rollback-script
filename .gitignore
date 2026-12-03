@@ -13,3 +13,4 @@ state/credential-stub/
 state/*.env
 evidence/submit_*.py
 solution_text.txt
+drill/nodes/selftest-*/

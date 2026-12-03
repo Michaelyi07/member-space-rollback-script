@@ -169,6 +169,36 @@ $ python verify_gates.py
 ALL GATES: PASS
 ```
 
+## 实录 6：离线可执行自测（真实回滚核心流程，pytest + bash）
+
+命令与输出（真实执行，非读日志断言）：
+
+```
+$ python -m pytest tests/test_exec_selftest.py -v
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0
+configfile: pytest.ini
+collected 1 item
+
+tests/test_exec_selftest.py::test_rollback_core_flow_executes_and_recovers PASSED [100%]
+
+============================= 1 passed in 35.55s ==============================
+```
+
+该测试**真实执行**回滚核心流程（bash 驱动 `ops/deploy/common.sh`，对真实 Python HTTPServer 进程）：
+`node_start` → 健康检查 → `node_drain`（摘除）→ `node_switch_image v1.2.4`（切换镜像）→ `node_reattach`（挂回/重启）→ `node_health_check`（真实 GET /readyz）→ 断言最终探活 200。原始转录落 `evidence/run_exec_selftest.md`：
+
+```
+[2026-12-03T09:10:57.411Z] selftest start node=selftest-1
+[2026-12-03T09:11:07.251Z]   node=selftest-1 health check OK (GET /readyz 200)
+[2026-12-03T09:11:14.803Z]   node=selftest-1 drained (process stopped, weight 0)
+[2026-12-03T09:11:15.497Z]   node=selftest-1 image -> v1.2.4
+[2026-12-03T09:11:20.692Z]   node=selftest-1 re-attached (process up, weight 1)
+[2026-12-03T09:11:23.335Z]   node=selftest-1 health check OK (GET /readyz 200)
+[2026-12-03T09:11:34.739Z] selftest final probe /readyz=200 / -> {"service": "member-space-demo", "version": "v1.2.4"}
+[2026-12-03T09:11:35.278Z] selftest PASS: real process drained -> switched -> restarted -> healthy on new image
+```
+
 ## 范围句③"显式降级四闸"的演示边界（诚实声明）
 
 订单【本单范围】③原文："只有 state 中 migration_reversible=true 且操作者显式传入 --with-db-downgrade 时，才在再做一次手动备份并二次确认后执行 alembic downgrade 到记录的 revision"。
