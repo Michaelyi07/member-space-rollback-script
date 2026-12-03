@@ -11,3 +11,4 @@ state/*.deploy_ok
 drill/nodes/*/current
 state/credential-stub/
 state/*.env
+evidence/submit_*.py
